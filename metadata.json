@@ -1,0 +1,6 @@
+{
+  "name": "یادنگار",
+  "description": "برنامه مدیریت یادداشت‌ها، چک‌لیست کارها با قابلیت همگام‌سازی ابری و خروجی و اشتراک‌گذاری فایل متنی (.txt)",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

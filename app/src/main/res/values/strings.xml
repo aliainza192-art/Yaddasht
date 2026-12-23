@@ -1,0 +1,128 @@
+<resources>
+    <string name="app_name">یادنگار</string>
+    <string name="app_tagline">یادداشت‌ها، چک‌لیست‌ها و خروجی متنی امن</string>
+    <string name="auth_title">به یادنگار خوش آمدید</string>
+    <string name="auth_subtitle">یادداشت‌ها و فهرست کارهایتان را منظم بنویسید، تیک بزنید و همیشه به‌صورت فایل متنی (.txt) ذخیره یا ارسال کنید.</string>
+    <string name="auth_feature_sync">همگام‌سازی خودکار و امن در فضای ابری</string>
+    <string name="auth_feature_checklist">چک‌لیست‌های تعاملی با نمایش پیشرفت</string>
+    <string name="auth_feature_export">ذخیره و ارسال فایل متنی (.txt) با پشتیبانی کامل فارسی</string>
+    <string name="auth_sign_in_google">ورود با حساب گوگل</string>
+    <string name="auth_signing_in">در حال اتصال…</string>
+    <string name="auth_error_generic">ورود انجام نشد. لطفاً دوباره تلاش کنید.</string>
+
+    <string name="tab_notes">یادداشت‌ها</string>
+    <string name="tab_tasks">کارها</string>
+    <string name="tab_vault">بایگانی</string>
+
+    <string name="search_placeholder">جست‌وجو در یادداشت‌ها، کارها یا برچسب‌ها…</string>
+    <string name="clear_search">پاک کردن جست‌وجو</string>
+    <string name="new_note">یادداشت جدید</string>
+    <string name="new_checklist">چک‌لیست جدید</string>
+    <string name="pinned_section">سنجاق‌شده‌ها</string>
+    <string name="other_notes_section">سایر یادداشت‌ها</string>
+    <string name="all_notes_label">همه</string>
+
+    <string name="cat_general">عمومی</string>
+    <string name="cat_personal">شخصی</string>
+    <string name="cat_work">کاری</string>
+    <string name="cat_shopping">خرید</string>
+    <string name="cat_idea">ایده</string>
+    <string name="cat_important">مهم</string>
+
+    <string name="sort_updated">آخرین ویرایش</string>
+    <string name="sort_newest">جدیدترین</string>
+    <string name="sort_oldest">قدیمی‌ترین</string>
+    <string name="sort_title">الفبا</string>
+    <string name="sort_progress">پیشرفت کارها</string>
+
+    <string name="empty_notes_title">دفترچه شما هنوز خالی است</string>
+    <string name="empty_notes_subtitle">اولین یادداشت یا چک‌لیست خود را بسازید یا یک فایل متنی (.txt) وارد کنید.</string>
+    <string name="empty_search_title">نتیجه‌ای پیدا نشد</string>
+    <string name="empty_search_subtitle">عبارت جست‌وجو یا دسته‌بندی انتخاب‌شده را تغییر دهید.</string>
+    <string name="empty_tasks_title">همه کارها انجام شده است</string>
+    <string name="empty_tasks_subtitle">از کادر بالا یک کار جدید اضافه کنید تا در چک‌لیست ذخیره شود.</string>
+    <string name="empty_archive_title">بایگانی خالی است</string>
+    <string name="empty_archive_subtitle">یادداشت‌های بایگانی‌شده اینجا نگهداری می‌شوند.</string>
+    <string name="empty_trash_title">سطل زباله خالی است</string>
+    <string name="empty_trash_subtitle">یادداشت‌های حذف‌شده ابتدا به این بخش منتقل می‌شوند تا قابل بازیابی باشند.</string>
+
+    <string name="editor_title_hint">عنوان یادداشت</string>
+    <string name="editor_body_hint">متن یادداشت خود را اینجا بنویسید…</string>
+    <string name="editor_add_task_hint">افزودن کار جدید…</string>
+    <string name="editor_add_tag_hint">برچسب جدید (مثلاً: پروژه)</string>
+    <string name="editor_save">ذخیره</string>
+    <string name="editor_saving">در حال ذخیره…</string>
+    <string name="editor_saved">ذخیره شد</string>
+    <string name="editor_unsaved_title">تغییرات ذخیره نشده‌اند</string>
+    <string name="editor_unsaved_message">آیا می‌خواهید تغییرات فعلی را ذخیره کنید یا بدون ذخیره خارج شوید؟</string>
+    <string name="action_save_exit">ذخیره و خروج</string>
+    <string name="action_discard">خروج بدون ذخیره</string>
+    <string name="action_cancel">انصراف</string>
+    <string name="action_confirm">تأیید</string>
+    <string name="action_undo">بازگردانی</string>
+    <string name="action_restore">بازیابی</string>
+    <string name="action_delete_forever">حذف دائمی</string>
+    <string name="action_move_trash">انتقال به سطل</string>
+    <string name="action_archive">بایگانی</string>
+    <string name="action_unarchive">خروج از بایگانی</string>
+    <string name="action_pin">سنجاق کردن</string>
+    <string name="action_unpin">برداشتن سنجاق</string>
+    <string name="action_duplicate">ایجاد کپی</string>
+    <string name="action_copy">کپی متن</string>
+    <string name="action_export_txt">ذخیره فایل TXT</string>
+    <string name="action_share_txt">ارسال فایل TXT</string>
+    <string name="action_share_text">اشتراک‌گذاری متن</string>
+    <string name="action_import_txt">وارد کردن فایل TXT</string>
+    <string name="action_export_all">خروجی همه یادداشت‌ها (TXT)</string>
+    <string name="action_share_all">ارسال همه یادداشت‌ها (TXT)</string>
+    <string name="action_clear_done">حذف تیک‌خورده‌ها</string>
+    <string name="action_check_all">تیک زدن همه</string>
+    <string name="action_uncheck_all">برداشتن همه تیک‌ها</string>
+    <string name="action_empty_trash">خالی کردن سطل زباله</string>
+    <string name="action_sign_out">خروج از حساب</string>
+    <string name="action_close">بستن</string>
+    <string name="action_back">بازگشت</string>
+
+    <string name="vault_archived">بایگانی</string>
+    <string name="vault_trash">سطل زباله</string>
+    <string name="tasks_filter_all">همه</string>
+    <string name="tasks_filter_pending">مانده</string>
+    <string name="tasks_filter_done">انجام‌شده</string>
+    <string name="tasks_quick_add_placeholder">کار جدید برای امروز…</string>
+    <string name="tasks_progress_title">پیشرفت کلی کارها</string>
+
+    <string name="msg_note_saved">یادداشت ذخیره شد</string>
+    <string name="msg_note_copied">متن در حافظه کپی شد</string>
+    <string name="msg_note_archived">به بایگانی منتقل شد</string>
+    <string name="msg_note_unarchived">از بایگانی خارج شد</string>
+    <string name="msg_note_trashed">به سطل زباله منتقل شد</string>
+    <string name="msg_note_restored">یادداشت بازیابی شد</string>
+    <string name="msg_note_deleted">یادداشت برای همیشه حذف شد</string>
+    <string name="msg_note_duplicated">کپی جدید ایجاد شد</string>
+    <string name="msg_txt_saved">فایل متنی با موفقیت ذخیره شد</string>
+    <string name="msg_txt_imported">فایل متنی وارد شد</string>
+    <string name="msg_txt_error">خطا در خواندن یا ذخیره فایل متنی</string>
+    <string name="msg_empty_export">یادداشتی برای خروجی وجود ندارد</string>
+    <string name="msg_empty_note">یادداشت خالی ذخیره نمی‌شود</string>
+    <string name="msg_trash_emptied">سطل زباله خالی شد</string>
+
+    <string name="dialog_delete_title">حذف دائمی یادداشت</string>
+    <string name="dialog_delete_body">این یادداشت برای همیشه حذف می‌شود و قابل بازیابی نخواهد بود.</string>
+    <string name="dialog_empty_trash_title">خالی کردن سطل زباله</string>
+    <string name="dialog_empty_trash_body">تمام یادداشت‌های داخل سطل زباله برای همیشه حذف شوند؟</string>
+
+    <string name="settings_title">ابزارها و تنظیمات</string>
+    <string name="settings_sort_label">مرتب‌سازی یادداشت‌ها</string>
+    <string name="settings_view_mode">حالت نمایش</string>
+    <string name="settings_move_done_bottom">انتقال کارهای تیک‌خورده به پایین</string>
+    <string name="settings_backup_section">خروجی و پشتیبان‌گیری متنی (.txt)</string>
+    <string name="settings_account_section">حساب کاربری</string>
+    <string name="settings_grid">شبکه‌ای</string>
+    <string name="settings_list">فهرستی</string>
+
+    <string name="cd_toggle_view">تغییر حالت نمایش شبکه‌ای یا فهرستی</string>
+    <string name="cd_open_settings">باز کردن ابزارها و تنظیمات</string>
+    <string name="cd_more_options">گزینه‌های بیشتر</string>
+    <string name="cd_auth_hero">تصویر دفترچه و چک‌لیست یادنگار</string>
+    <string name="cd_empty_state">تصویر دفترچه خالی</string>
+</resources>

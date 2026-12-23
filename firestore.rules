@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Domain Validation Helpers ---
+    function isValidCategory(cat) {
+      return cat in ['GENERAL', 'PERSONAL', 'WORK', 'SHOPPING', 'IDEA', 'IMPORTANT'];
+    }
+
+    function isValidColorKey(color) {
+      return color in ['IVORY', 'SAGE', 'SKY', 'SAND', 'ROSE', 'LAVENDER'];
+    }
+
+    function isValidNoteKind(kind) {
+      return kind in ['NOTE', 'CHECKLIST', 'MIXED'];
+    }
+
+    function isValidTags(tags) {
+      return tags is list &&
+        tags.size() <= 10 &&
+        (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 32));
+    }
+
+    function isValidChecklist(items) {
+      return items is list &&
+        items.size() <= 100 &&
+        (items.size() == 0 || (
+          items[0] is map &&
+          items[0].keys().hasAll(['itemId', 'text', 'done', 'order']) &&
+          items[0].keys().hasOnly(['itemId', 'text', 'done', 'order']) &&
+          items[0].itemId is string && items[0].itemId.size() >= 1 && items[0].itemId.size() <= 64 &&
+          items[0].text is string && items[0].text.size() <= 300 &&
+          items[0].done is bool &&
+          items[0].order is int
+        ));
+    }
+
+    function isValidNote(data, ownerUid) {
+      return data.userId is string &&
+        data.userId == ownerUid &&
+        data.title is string && data.title.size() <= 120 &&
+        data.body is string && data.body.size() <= 15000 &&
+        data.category is string && isValidCategory(data.category) &&
+        data.colorKey is string && isValidColorKey(data.colorKey) &&
+        data.noteKind is string && isValidNoteKind(data.noteKind) &&
+        data.pinned is bool &&
+        data.archived is bool &&
+        data.trashed is bool &&
+        isValidTags(data.tags) &&
+        isValidChecklist(data.checklist) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time &&
+        (!('trashedAt' in data) || (data.trashedAt is timestamp && data.trashedAt <= request.time));
+    }
+
+    // --- User-Scoped Notes & Checklists ---
+    match /users/{userId}/notes/{noteId} {
+      // List access isolated by path wildcard; never inspects existing() so empty collections succeed
+      allow list: if isOwner(userId);
+
+      allow get: if isOwner(userId) && isValidId(noteId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(noteId) &&
+        incoming().keys().hasAll([
+          'userId', 'title', 'body', 'category', 'colorKey', 'noteKind',
+          'pinned', 'archived', 'trashed', 'tags', 'checklist', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'title', 'body', 'category', 'colorKey', 'noteKind',
+          'pinned', 'archived', 'trashed', 'tags', 'checklist', 'trashedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidNote(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(noteId) &&
+        isValidNote(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action: Edit content, metadata, or checklist
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'body', 'category', 'colorKey', 'noteKind',
+            'pinned', 'tags', 'checklist', 'updatedAt'
+          ]) ||
+          // Action: Archive, unarchive, trash, or restore
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'pinned', 'archived', 'trashed', 'trashedAt', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+  }
+}

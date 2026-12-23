@@ -166,7 +166,7 @@ class NotesViewModel(
                 (it.createdAt ?: java.util.Date(0)).time
             }
             NoteSortOption.CREATED_ASC -> compareBy {
-                (it.createdAt ?: Timestamp(0, 0)).seconds
+                (it.createdAt ?: java.util.Date(0)).time
             }
             NoteSortOption.TITLE_ASC -> compareBy(String.CASE_INSENSITIVE_ORDER) {
                 it.title.ifBlank { "ی" }

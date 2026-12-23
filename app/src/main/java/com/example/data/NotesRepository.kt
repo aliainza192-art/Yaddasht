@@ -1,302 +1,158 @@
 package com.example.data
 
 import android.content.Context
-import com.example.R
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.snapshots
-import kotlinx.coroutines.CancellationException
+import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Date
 import java.util.UUID
 
-class NotesRepository(
-    private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
-) {
-    constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
+/** Fully offline repository. Notes are stored in the app's private SharedPreferences. */
+class NotesRepository(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("notenest_local_notes", Context.MODE_PRIVATE)
+    private val notes = MutableStateFlow(loadNotes())
+
+    fun observeNotes(userId: String = "local"): Flow<List<Note>> = notes.asStateFlow()
+
+    private fun loadNotes(): List<Note> = runCatching {
+        val array = JSONArray(prefs.getString(KEY_NOTES, "[]") ?: "[]")
+        List(array.length()) { index -> array.getJSONObject(index).toNote() }
+    }.getOrDefault(emptyList())
+
+    private fun persist(updated: List<Note>) {
+        notes.value = updated
+        prefs.edit().putString(KEY_NOTES, JSONArray().apply {
+            updated.forEach { put(it.toJson()) }
+        }.toString()).apply()
+    }
+
+    private fun cleanChecklist(items: List<ChecklistItem>) = items
+        .filter { it.text.isNotBlank() }
+        .take(Note.MAX_CHECKLIST_ITEMS)
+        .mapIndexed { index, item ->
+            item.copy(
+                itemId = item.itemId.ifBlank { "ci_${UUID.randomUUID().toString().take(8)}" }.take(64),
+                text = item.text.trim().take(ChecklistItem.MAX_ITEM_TEXT_LENGTH),
+                order = index.toLong()
+            )
+        }
+
+    private fun cleanTags(tags: List<String>) = tags.map { it.trim().take(Note.MAX_TAG_LENGTH) }
+        .filter { it.isNotBlank() }.distinct().take(Note.MAX_TAGS)
+
+    suspend fun createNote(draft: NoteDraft): Result<String> = runCatching {
+        val id = UUID.randomUUID().toString()
+        val now = Timestamp(Date())
+        val checklist = cleanChecklist(draft.checklist)
+        val note = Note(
+            id = id, title = draft.title.trim().take(Note.MAX_TITLE_LENGTH),
+            body = draft.body.take(Note.MAX_BODY_LENGTH), category = draft.category.wireName,
+            colorKey = draft.colorKey.wireName,
+            noteKind = NoteKind.derive(draft.body, checklist).wireName,
+            pinned = draft.pinned, tags = cleanTags(draft.tags), checklist = checklist,
+            createdAt = now, updatedAt = now
         )
-    )
+        persist(listOf(note) + notes.value)
+        id
+    }
 
-    private fun requireUserId(): String =
-        auth.currentUser?.uid
-            ?: throw IllegalStateException("برای دسترسی به یادداشت‌ها باید وارد حساب گوگل شوید.")
-
-    private fun userNotesCollection(uid: String) =
-        db.collection("users").document(uid).collection("notes")
-
-    fun observeNotes(userId: String): Flow<List<Note>> = flow {
-        require(userId.isNotBlank()) { "User ID must not be blank" }
-        val path = "users/$userId/notes"
-        emitAll(
-            userNotesCollection(userId)
-                .snapshots()
-                .map { snapshot ->
-                    snapshot.toObjects(
-                        Note::class.java,
-                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                    )
-                }
-                .catch { error ->
-                    val firestoreError = generateSequence(error) { it.cause }
-                        .filterIsInstance<FirebaseFirestoreException>()
-                        .firstOrNull()
-                    if (firestoreError == null && error is CancellationException) throw error
-                    val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == userId) {
-                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
-                    }
-                    throw error
-                }
+    suspend fun updateNote(noteId: String, draft: NoteDraft): Result<Unit> = runCatching {
+        val current = notes.value.firstOrNull { it.id == noteId } ?: error("یادداشت پیدا نشد")
+        val checklist = cleanChecklist(draft.checklist)
+        val updated = current.copy(
+            title = draft.title.trim().take(Note.MAX_TITLE_LENGTH),
+            body = draft.body.take(Note.MAX_BODY_LENGTH), category = draft.category.wireName,
+            colorKey = draft.colorKey.wireName,
+            noteKind = NoteKind.derive(draft.body, checklist).wireName,
+            pinned = draft.pinned, tags = cleanTags(draft.tags), checklist = checklist,
+            updatedAt = Timestamp(Date())
         )
+        persist(notes.value.map { if (it.id == noteId) updated else it })
     }
 
-    private fun sanitizeChecklist(items: List<ChecklistItem>): List<Map<String, Any>> =
-        items
-            .filter { it.text.isNotBlank() }
-            .take(Note.MAX_CHECKLIST_ITEMS)
-            .mapIndexed { idx, item ->
-                val cleanId = item.itemId
-                    .replace(Regex("[^a-zA-Z0-9_\\-]"), "")
-                    .take(64)
-                    .ifBlank { "ci_${idx}_${UUID.randomUUID().toString().take(8)}" }
-                mapOf(
-                    "itemId" to cleanId,
-                    "text" to item.text.trim().take(ChecklistItem.MAX_ITEM_TEXT_LENGTH),
-                    "done" to item.done,
-                    "order" to idx.toLong()
-                )
-            }
-
-    private fun sanitizeTags(tags: List<String>): List<String> =
-        tags
-            .map { it.trim().take(Note.MAX_TAG_LENGTH) }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .take(Note.MAX_TAGS)
-
-    suspend fun createNote(draft: NoteDraft): Result<String> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/notes"
-        return try {
-            val uid = requireUserId()
-            val cleanTitle = draft.title.trim().take(Note.MAX_TITLE_LENGTH)
-            val cleanBody = draft.body.take(Note.MAX_BODY_LENGTH)
-            val cleanChecklist = sanitizeChecklist(draft.checklist)
-            val cleanTags = sanitizeTags(draft.tags)
-            val derivedKind = NoteKind.derive(
-                cleanBody,
-                cleanChecklist.map {
-                    ChecklistItem(
-                        itemId = it["itemId"] as String,
-                        text = it["text"] as String,
-                        done = it["done"] as Boolean,
-                        order = it["order"] as Long
-                    )
-                }
-            )
-
-            val docRef = userNotesCollection(uid).document()
-            docPath = docRef.path
-            val payload: Map<String, Any> = mapOf(
-                "userId" to uid,
-                "title" to cleanTitle,
-                "body" to cleanBody,
-                "category" to draft.category.wireName,
-                "colorKey" to draft.colorKey.wireName,
-                "noteKind" to derivedKind.wireName,
-                "pinned" to draft.pinned,
-                "archived" to false,
-                "trashed" to false,
-                "tags" to cleanTags,
-                "checklist" to cleanChecklist,
-                "createdAt" to FieldValue.serverTimestamp(),
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-            docRef.set(payload).await()
-            Result.success(docRef.id)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.CREATE, docPath)
-            Result.failure(e)
+    suspend fun updateChecklist(note: Note, updatedChecklist: List<ChecklistItem>): Result<Unit> =
+        runCatching {
+            val clean = cleanChecklist(updatedChecklist)
+            persist(notes.value.map {
+                if (it.id == note.id) it.copy(
+                    checklist = clean,
+                    noteKind = NoteKind.derive(it.body, clean).wireName,
+                    updatedAt = Timestamp(Date())
+                ) else it
+            })
         }
-    }
-
-    suspend fun updateNote(noteId: String, draft: NoteDraft): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/notes/$noteId"
-        return try {
-            val uid = requireUserId()
-            require(noteId.isNotBlank()) { "Note ID must not be blank" }
-            val cleanTitle = draft.title.trim().take(Note.MAX_TITLE_LENGTH)
-            val cleanBody = draft.body.take(Note.MAX_BODY_LENGTH)
-            val cleanChecklist = sanitizeChecklist(draft.checklist)
-            val cleanTags = sanitizeTags(draft.tags)
-            val derivedKind = NoteKind.derive(
-                cleanBody,
-                cleanChecklist.map {
-                    ChecklistItem(
-                        itemId = it["itemId"] as String,
-                        text = it["text"] as String,
-                        done = it["done"] as Boolean,
-                        order = it["order"] as Long
-                    )
-                }
-            )
-
-            val docRef = userNotesCollection(uid).document(noteId)
-            docPath = docRef.path
-            val payload: Map<String, Any> = mapOf(
-                "title" to cleanTitle,
-                "body" to cleanBody,
-                "category" to draft.category.wireName,
-                "colorKey" to draft.colorKey.wireName,
-                "noteKind" to derivedKind.wireName,
-                "pinned" to draft.pinned,
-                "tags" to cleanTags,
-                "checklist" to cleanChecklist,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-            docRef.update(payload).await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.UPDATE, docPath)
-            Result.failure(e)
-        }
-    }
-
-    suspend fun updateChecklist(note: Note, updatedChecklist: List<ChecklistItem>): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/notes/${note.id}"
-        return try {
-            val uid = requireUserId()
-            require(note.id.isNotBlank()) { "Note ID must not be blank" }
-            val cleanChecklist = sanitizeChecklist(updatedChecklist)
-            val derivedKind = NoteKind.derive(
-                note.body,
-                cleanChecklist.map {
-                    ChecklistItem(
-                        itemId = it["itemId"] as String,
-                        text = it["text"] as String,
-                        done = it["done"] as Boolean,
-                        order = it["order"] as Long
-                    )
-                }
-            )
-            val docRef = userNotesCollection(uid).document(note.id)
-            docPath = docRef.path
-            docRef.update(
-                mapOf(
-                    "checklist" to cleanChecklist,
-                    "noteKind" to derivedKind.wireName,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.UPDATE, docPath)
-            Result.failure(e)
-        }
-    }
 
     suspend fun setPinned(noteId: String, pinned: Boolean): Result<Unit> =
-        updateFlags(noteId, mapOf("pinned" to pinned, "updatedAt" to FieldValue.serverTimestamp()))
+        updateNoteFields(noteId) { it.copy(pinned = pinned) }
 
     suspend fun setArchived(noteId: String, archived: Boolean): Result<Unit> =
-        updateFlags(
-            noteId,
-            mapOf(
-                "archived" to archived,
-                "pinned" to false,
-                "trashed" to false,
-                "trashedAt" to FieldValue.delete(),
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-        )
+        updateNoteFields(noteId) { it.copy(archived = archived, pinned = if (archived) false else it.pinned, trashed = false, trashedAt = null) }
 
     suspend fun moveToTrash(noteId: String): Result<Unit> =
-        updateFlags(
-            noteId,
-            mapOf(
-                "trashed" to true,
-                "archived" to false,
-                "pinned" to false,
-                "trashedAt" to FieldValue.serverTimestamp(),
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-        )
+        updateNoteFields(noteId) { it.copy(trashed = true, archived = false, pinned = false, trashedAt = Timestamp(Date())) }
 
     suspend fun restoreFromTrash(noteId: String): Result<Unit> =
-        updateFlags(
-            noteId,
-            mapOf(
-                "trashed" to false,
-                "trashedAt" to FieldValue.delete(),
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-        )
+        updateNoteFields(noteId) { it.copy(trashed = false, trashedAt = null) }
 
-    private suspend fun updateFlags(noteId: String, fields: Map<String, Any>): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/notes/$noteId"
-        return try {
-            val uid = requireUserId()
-            require(noteId.isNotBlank()) { "Note ID must not be blank" }
-            val docRef = userNotesCollection(uid).document(noteId)
-            docPath = docRef.path
-            docRef.update(fields).await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.UPDATE, docPath)
-            Result.failure(e)
+    private fun updateNoteFields(noteId: String, transform: (Note) -> Note): Result<Unit> = runCatching {
+        var found = false
+        val updated = notes.value.map {
+            if (it.id == noteId) {
+                found = true
+                transform(it).copy(updatedAt = Timestamp(Date()))
+            } else it
         }
+        check(found) { "یادداشت پیدا نشد" }
+        persist(updated)
     }
 
-    suspend fun deletePermanently(noteId: String): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/notes/$noteId"
-        return try {
-            val uid = requireUserId()
-            require(noteId.isNotBlank()) { "Note ID must not be blank" }
-            val docRef = userNotesCollection(uid).document(noteId)
-            docPath = docRef.path
-            docRef.delete().await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.DELETE, docPath)
-            Result.failure(e)
-        }
+    suspend fun deletePermanently(noteId: String): Result<Unit> = runCatching {
+        persist(notes.value.filterNot { it.id == noteId })
     }
 
     suspend fun duplicateNote(note: Note): Result<String> = createNote(
         NoteDraft(
             title = if (note.title.isBlank()) "کپی یادداشت" else "${note.title} (کپی)".take(Note.MAX_TITLE_LENGTH),
-            body = note.body,
-            category = note.categoryEnum,
-            colorKey = note.colorEnum,
-            pinned = false,
+            body = note.body, category = note.categoryEnum, colorKey = note.colorEnum,
             tags = note.tags,
-            checklist = note.checklist.mapIndexed { idx, item ->
-                item.copy(
-                    itemId = "ci_${idx}_${UUID.randomUUID().toString().take(8)}",
-                    order = idx.toLong()
-                )
-            }
+            checklist = note.checklist.map { it.copy(itemId = "ci_${UUID.randomUUID().toString().take(8)}") }
         )
     )
+
+    private fun Note.toJson() = JSONObject().apply {
+        put("id", id); put("title", title); put("body", body); put("category", category)
+        put("colorKey", colorKey); put("noteKind", noteKind); put("pinned", pinned)
+        put("archived", archived); put("trashed", trashed); put("tags", JSONArray(tags))
+        put("checklist", JSONArray().apply { checklist.forEach { item ->
+            put(JSONObject().put("itemId", item.itemId).put("text", item.text).put("done", item.done).put("order", item.order))
+        } })
+        put("trashedAt", trashedAt?.toDate()?.time ?: JSONObject.NULL)
+        put("createdAt", createdAt?.toDate()?.time ?: JSONObject.NULL)
+        put("updatedAt", updatedAt?.toDate()?.time ?: JSONObject.NULL)
+    }
+
+    private fun JSONObject.toNote(): Note {
+        val tasks = optJSONArray("checklist") ?: JSONArray()
+        val tagsArray = optJSONArray("tags") ?: JSONArray()
+        return Note(
+            id = optString("id"), title = optString("title"), body = optString("body"),
+            category = optString("category", NoteCategory.GENERAL.wireName),
+            colorKey = optString("colorKey", NoteColorKey.IVORY.wireName),
+            noteKind = optString("noteKind", NoteKind.NOTE.wireName),
+            pinned = optBoolean("pinned"), archived = optBoolean("archived"), trashed = optBoolean("trashed"),
+            tags = List(tagsArray.length()) { tagsArray.optString(it) },
+            checklist = List(tasks.length()) { i -> tasks.getJSONObject(i).let {
+                ChecklistItem(it.optString("itemId"), it.optString("text"), it.optBoolean("done"), it.optLong("order"))
+            } },
+            trashedAt = optTimestamp("trashedAt"), createdAt = optTimestamp("createdAt"), updatedAt = optTimestamp("updatedAt")
+        )
+    }
+
+    private fun JSONObject.optTimestamp(key: String): Timestamp? =
+        if (isNull(key) || !has(key)) null else Timestamp(Date(optLong(key)))
+
+    companion object { private const val KEY_NOTES = "notes_json" }
 }

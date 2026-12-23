@@ -128,9 +128,9 @@ class NotesRepository(context: Context) {
         put("checklist", JSONArray().apply { checklist.forEach { item ->
             put(JSONObject().put("itemId", item.itemId).put("text", item.text).put("done", item.done).put("order", item.order))
         } })
-        put("trashedAt", trashedAt?.toDate()?.time ?: JSONObject.NULL)
-        put("createdAt", createdAt?.toDate()?.time ?: JSONObject.NULL)
-        put("updatedAt", updatedAt?.toDate()?.time ?: JSONObject.NULL)
+        put("trashedAt", trashedAt?.time ?: JSONObject.NULL)
+        put("createdAt", createdAt?.time ?: JSONObject.NULL)
+        put("updatedAt", updatedAt?.time ?: JSONObject.NULL)
     }
 
     private fun JSONObject.toNote(): Note {

@@ -2,9 +2,6 @@ package com.example.data
 
 import androidx.annotation.Keep
 import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.ServerTimestamp
 
 enum class NoteCategory(val wireName: String, val persianLabel: String) {
     GENERAL("GENERAL", "عمومی"),
@@ -65,7 +62,6 @@ enum class NoteSortOption(val key: String, val persianLabel: String) {
 }
 
 @Keep
-@IgnoreExtraProperties
 data class ChecklistItem(
     val itemId: String = "",
     val text: String = "",
@@ -87,7 +83,7 @@ data class ChecklistItem(
 @Keep
 @IgnoreExtraProperties
 data class Note(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val title: String = "",
     val body: String = "",
@@ -99,9 +95,9 @@ data class Note(
     val trashed: Boolean = false,
     val tags: List<String> = emptyList(),
     val checklist: List<ChecklistItem> = emptyList(),
-    @ServerTimestamp val trashedAt: Timestamp? = null,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val trashedAt: Timestamp? = null,
+    val createdAt: Timestamp? = null,
+    val updatedAt: Timestamp? = null
 ) {
     val categoryEnum: NoteCategory get() = NoteCategory.fromWire(category)
     val colorEnum: NoteColorKey get() = NoteColorKey.fromWire(colorKey)

@@ -1,7 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
-import com.google.firebase.Timestamp
+import java.util.Date
 
 enum class NoteCategory(val wireName: String, val persianLabel: String) {
     GENERAL("GENERAL", "عمومی"),
@@ -95,9 +95,9 @@ data class Note(
     val trashed: Boolean = false,
     val tags: List<String> = emptyList(),
     val checklist: List<ChecklistItem> = emptyList(),
-    val trashedAt: Timestamp? = null,
-    val createdAt: Timestamp? = null,
-    val updatedAt: Timestamp? = null
+    val trashedAt: Date? = null,
+    val createdAt: Date? = null,
+    val updatedAt: Date? = null
 ) {
     val categoryEnum: NoteCategory get() = NoteCategory.fromWire(category)
     val colorEnum: NoteColorKey get() = NoteColorKey.fromWire(colorKey)

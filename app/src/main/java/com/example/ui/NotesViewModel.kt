@@ -11,7 +11,6 @@ import com.example.data.NoteSortOption
 import com.example.data.NotesRepository
 import com.example.data.UiState
 import com.example.data.UserPrefs
-import com.google.firebase.Timestamp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -161,10 +160,10 @@ class NotesViewModel(
     fun sortNotes(notes: List<Note>, sortOption: NoteSortOption): List<Note> {
         val comparator: Comparator<Note> = when (sortOption) {
             NoteSortOption.UPDATED_DESC -> compareByDescending {
-                (it.updatedAt ?: it.createdAt ?: Timestamp(0, 0)).seconds
+                (it.updatedAt ?: it.createdAt ?: java.util.Date(0)).time
             }
             NoteSortOption.CREATED_DESC -> compareByDescending {
-                (it.createdAt ?: Timestamp(0, 0)).seconds
+                (it.createdAt ?: java.util.Date(0)).time
             }
             NoteSortOption.CREATED_ASC -> compareBy {
                 (it.createdAt ?: Timestamp(0, 0)).seconds
@@ -174,7 +173,7 @@ class NotesViewModel(
             }
             NoteSortOption.PROGRESS_DESC -> compareByDescending<Note> {
                 if (it.checklist.isEmpty()) -1f else it.progressFraction
-            }.thenByDescending { (it.updatedAt ?: Timestamp(0, 0)).seconds }
+            }.thenByDescending { (it.updatedAt ?: java.util.Date(0)).time }
         }
         return notes.sortedWith(comparator)
     }

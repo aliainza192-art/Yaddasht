@@ -67,7 +67,7 @@ class NotesRepository(context: Context) {
             colorKey = draft.colorKey.wireName,
             noteKind = NoteKind.derive(draft.body, checklist).wireName,
             pinned = draft.pinned, tags = cleanTags(draft.tags), checklist = checklist,
-            updatedAt = Timestamp(Date())
+            updatedAt = Date()
         )
         persist(notes.value.map { if (it.id == noteId) updated else it })
     }
@@ -79,7 +79,7 @@ class NotesRepository(context: Context) {
                 if (it.id == note.id) it.copy(
                     checklist = clean,
                     noteKind = NoteKind.derive(it.body, clean).wireName,
-                    updatedAt = Timestamp(Date())
+                    updatedAt = Date()
                 ) else it
             })
         }
@@ -91,7 +91,7 @@ class NotesRepository(context: Context) {
         updateNoteFields(noteId) { it.copy(archived = archived, pinned = if (archived) false else it.pinned, trashed = false, trashedAt = null) }
 
     suspend fun moveToTrash(noteId: String): Result<Unit> =
-        updateNoteFields(noteId) { it.copy(trashed = true, archived = false, pinned = false, trashedAt = Timestamp(Date())) }
+        updateNoteFields(noteId) { it.copy(trashed = true, archived = false, pinned = false, trashedAt = Date()) }
 
     suspend fun restoreFromTrash(noteId: String): Result<Unit> =
         updateNoteFields(noteId) { it.copy(trashed = false, trashedAt = null) }
@@ -101,7 +101,7 @@ class NotesRepository(context: Context) {
         val updated = notes.value.map {
             if (it.id == noteId) {
                 found = true
-                transform(it).copy(updatedAt = Timestamp(Date()))
+                transform(it).copy(updatedAt = Date())
             } else it
         }
         check(found) { "یادداشت پیدا نشد" }

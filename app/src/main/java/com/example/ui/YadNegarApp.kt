@@ -52,10 +52,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
-import com.example.auth.signOutUser
 import com.example.data.ChecklistItem
 import com.example.data.Note
 import com.example.data.NoteCategory
@@ -78,7 +76,6 @@ fun YadNegarApp(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val notesState by viewModel.notesState.collectAsStateWithLifecycle()
@@ -534,9 +531,7 @@ fun YadNegarApp(
             onExportAllTxt = { requestSaveMultipleTxt(allActiveUnfiltered) },
             onShareAllTxt = { shareMultipleTxt(allActiveUnfiltered) },
             onImportTxt = { importTxtLauncher.launch(arrayOf("text/plain")) },
-            onSignOut = {
-                signOutUser(credentialManager = credentialManager, scope = scope)
-            }
+            onSignOut = {}
         )
     }
 }

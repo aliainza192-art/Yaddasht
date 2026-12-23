@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.ChecklistItem
@@ -13,7 +12,6 @@ import com.example.data.NotesRepository
 import com.example.data.UiState
 import com.example.data.UserPrefs
 import com.google.firebase.Timestamp
-import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,13 +57,8 @@ class NotesViewModel(
     val notesState: StateFlow<UiState<List<Note>>> = repository.observeNotes(currentUserId)
         .map<List<Note>, UiState<List<Note>>> { UiState.Success(it) }
         .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            Log.w(TAG, "Error observing notes", rootError)
-            emit(UiState.Error(rootError.localizedMessage ?: "خطا در دریافت یادداشت‌ها"))
+            if (error is CancellationException) throw error
+            emit(UiState.Error(error.localizedMessage ?: "خطا در دریافت یادداشت‌ها"))
         }
         .stateIn(
             scope = viewModelScope,

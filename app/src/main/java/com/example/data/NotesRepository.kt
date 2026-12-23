@@ -1,7 +1,6 @@
 package com.example.data
 
 import android.content.Context
-import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,7 +44,7 @@ class NotesRepository(context: Context) {
 
     suspend fun createNote(draft: NoteDraft): Result<String> = runCatching {
         val id = UUID.randomUUID().toString()
-        val now = Timestamp(Date())
+        val now = Date()
         val checklist = cleanChecklist(draft.checklist)
         val note = Note(
             id = id, title = draft.title.trim().take(Note.MAX_TITLE_LENGTH),
@@ -151,8 +150,8 @@ class NotesRepository(context: Context) {
         )
     }
 
-    private fun JSONObject.optTimestamp(key: String): Timestamp? =
-        if (isNull(key) || !has(key)) null else Timestamp(Date(optLong(key)))
+    private fun JSONObject.optTimestamp(key: String): Date? =
+        if (isNull(key) || !has(key)) null else Date(optLong(key))
 
     companion object { private const val KEY_NOTES = "notes_json" }
 }

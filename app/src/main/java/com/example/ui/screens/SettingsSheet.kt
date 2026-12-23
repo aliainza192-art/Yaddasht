@@ -178,62 +178,7 @@ fun SettingsSheet(
                 Text(stringResource(R.string.action_import_txt))
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp))
 
-            Text(
-                text = stringResource(R.string.settings_account_section),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(Modifier.height(8.dp))
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Outlined.Person, contentDescription = null)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = userDisplayName?.takeIf { it.isNotBlank() } ?: "کاربر گوگل",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (!userEmail.isNullOrBlank()) {
-                                Text(
-                                    text = userEmail,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                    TextButton(
-                        onClick = {
-                            onDismiss()
-                            onSignOut()
-                        },
-                        modifier = Modifier.testTag("sign_out_button")
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Outlined.Logout,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.action_sign_out),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
         }
     }
 }

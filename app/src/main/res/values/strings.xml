@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">یادنگار</string>
+    <string name="app_name">NoteNest</string>
     <string name="app_tagline">یادداشت‌ها، چک‌لیست‌ها و خروجی متنی امن</string>
     <string name="auth_title">به یادنگار خوش آمدید</string>
     <string name="auth_subtitle">یادداشت‌ها و فهرست کارهایتان را منظم بنویسید، تیک بزنید و همیشه به‌صورت فایل متنی (.txt) ذخیره یا ارسال کنید.</string>

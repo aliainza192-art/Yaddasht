@@ -55,7 +55,7 @@ object TxtExporter {
         if (note.tags.isNotEmpty()) {
             sb.appendLine("برچسب‌ها: ${note.tags.joinToString("، ") { "#$it" }}")
         }
-        val ts = note.updatedAt?.toDate() ?: note.createdAt?.toDate() ?: Date()
+        val ts = note.updatedAt ?: note.createdAt ?: Date()
         sb.appendLine("آخرین ویرایش: ${PersianUtils.formatDateTime(ts)}")
         if (note.checklist.isNotEmpty()) {
             sb.appendLine(

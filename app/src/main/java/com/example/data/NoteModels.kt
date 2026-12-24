@@ -81,7 +81,7 @@ data class ChecklistItem(
 }
 
 @Keep
-Remove obsolete Firestore annotation from offline note modeldata class Note(
+data class Note(
     val id: String = "",
     val userId: String = "",
     val title: String = "",

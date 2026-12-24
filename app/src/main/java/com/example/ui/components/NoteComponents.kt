@@ -279,7 +279,7 @@ fun NoteCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                val timeMillis = (note.updatedAt ?: note.createdAt)?.toDate()?.time
+                val timeMillis = (note.updatedAt ?: note.createdAt)?.time
                 Text(
                     text = if (timeMillis != null) PersianUtils.formatRelativeTime(timeMillis) else "همین الان",
                     style = MaterialTheme.typography.labelSmall,

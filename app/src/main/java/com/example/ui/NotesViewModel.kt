@@ -144,29 +144,29 @@ class NotesViewModel(
         category: NoteCategory?,
         sortOption: NoteSortOption
     ): List<Note> {
-        val q = query.trim().lowercase()
+        val q = query.trim()
         val filtered = notes.filter { note ->
             if (note.archived || note.trashed) return@filter false
             if (category != null && note.categoryEnum != category) return@filter false
             if (q.isEmpty()) return@filter true
-            note.title.lowercase().contains(q) ||
-                note.body.lowercase().contains(q) ||
-                note.tags.any { it.lowercase().contains(q) } ||
-                note.checklist.any { it.text.lowercase().contains(q) }
+            note.title.contains(q, ignoreCase = true) ||
+                note.body.contains(q, ignoreCase = true) ||
+                note.tags.any { it.contains(q, ignoreCase = true) } ||
+                note.checklist.any { it.text.contains(q, ignoreCase = true) }
         }
         return sortNotes(filtered, sortOption)
     }
 
     fun sortNotes(notes: List<Note>, sortOption: NoteSortOption): List<Note> {
         val comparator: Comparator<Note> = when (sortOption) {
-            NoteSortOption.UPDATED_DESC -> compareByDescending {
-                (it.updatedAt ?: it.createdAt ?: java.util.Date(0)).time
+            NoteSortOption.UPDATED_DESC -> compareByDescending<Note> {
+                it.updatedAt?.time ?: it.createdAt?.time ?: 0L
             }
-            NoteSortOption.CREATED_DESC -> compareByDescending {
-                (it.createdAt ?: java.util.Date(0)).time
+            NoteSortOption.CREATED_DESC -> compareByDescending<Note> {
+                it.createdAt?.time ?: 0L
             }
-            NoteSortOption.CREATED_ASC -> compareBy {
-                (it.createdAt ?: java.util.Date(0)).time
+            NoteSortOption.CREATED_ASC -> compareBy<Note> {
+                it.createdAt?.time ?: 0L
             }
             NoteSortOption.TITLE_ASC -> compareBy(String.CASE_INSENSITIVE_ORDER) {
                 it.title.ifBlank { "ی" }
@@ -321,32 +321,50 @@ class NotesViewModel(
 
     fun batchPin(notes: List<Note>, pin: Boolean) {
         viewModelScope.launch {
-            notes.forEach { repository.setPinned(it.id, pin) }
-            clearSelection()
-            _events.tryEmit(AppEvent.ShowMessage(if (pin) "یادداشت‌ها سنجاق شدند" else "سنجاق برداشته شد"))
+            repository.setPinned(notes.mapTo(mutableSetOf()) { it.id }, pin)
+                .onSuccess {
+                    clearSelection()
+                    _events.tryEmit(AppEvent.ShowMessage(if (pin) "یادداشت‌ها سنجاق شدند" else "سنجاق برداشته شد"))
+                }
+                .onFailure { error ->
+                    _events.tryEmit(AppEvent.ShowMessage(error.localizedMessage ?: "خطا در تغییر سنجاق"))
+                }
         }
     }
 
     fun batchArchive(notes: List<Note>) {
         viewModelScope.launch {
-            notes.forEach { repository.setArchived(it.id, true) }
-            clearSelection()
-            _events.tryEmit(AppEvent.ShowMessage("یادداشت‌های انتخاب‌شده بایگانی شدند"))
+            repository.setArchived(notes.mapTo(mutableSetOf()) { it.id }, true)
+                .onSuccess {
+                    clearSelection()
+                    _events.tryEmit(AppEvent.ShowMessage("یادداشت‌های انتخاب‌شده بایگانی شدند"))
+                }
+                .onFailure { error ->
+                    _events.tryEmit(AppEvent.ShowMessage(error.localizedMessage ?: "خطا در بایگانی کردن"))
+                }
         }
     }
 
     fun batchTrash(notes: List<Note>) {
         viewModelScope.launch {
-            notes.forEach { repository.moveToTrash(it.id) }
-            clearSelection()
-            _events.tryEmit(AppEvent.ShowMessage("یادداشت‌های انتخاب‌شده به سطل منتقل شدند"))
+            repository.moveToTrash(notes.mapTo(mutableSetOf()) { it.id })
+                .onSuccess {
+                    clearSelection()
+                    _events.tryEmit(AppEvent.ShowMessage("یادداشت‌های انتخاب‌شده به سطل منتقل شدند"))
+                }
+                .onFailure { error ->
+                    _events.tryEmit(AppEvent.ShowMessage(error.localizedMessage ?: "خطا در انتقال به سطل"))
+                }
         }
     }
 
     fun emptyTrash(trashedNotes: List<Note>) {
         viewModelScope.launch {
-            trashedNotes.forEach { repository.deletePermanently(it.id) }
-            _events.tryEmit(AppEvent.ShowMessage("سطل زباله خالی شد"))
+            repository.deletePermanently(trashedNotes.mapTo(mutableSetOf()) { it.id })
+                .onSuccess { _events.tryEmit(AppEvent.ShowMessage("سطل زباله خالی شد")) }
+                .onFailure { error ->
+                    _events.tryEmit(AppEvent.ShowMessage(error.localizedMessage ?: "خطا در خالی کردن سطل"))
+                }
         }
     }
 

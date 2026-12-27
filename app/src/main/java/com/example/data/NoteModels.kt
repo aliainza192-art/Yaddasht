@@ -108,18 +108,21 @@ data class Note(
         get() = if (checklist.isEmpty()) 0f else completedCount.toFloat() / checklist.size.toFloat()
 
     val wordCount: Int
-        get() {
-            val allText = buildString {
-                append(title)
-                append(' ')
-                append(body)
-                checklist.forEach {
-                    append(' ')
-                    append(it.text)
-                }
-            }.trim()
-            return if (allText.isEmpty()) 0 else allText.split(Regex("\\s+")).size
+        get() = countWords(title) + countWords(body) + checklist.sumOf { countWords(it.text) }
+
+    private fun countWords(text: CharSequence): Int {
+        var count = 0
+        var insideWord = false
+        for (character in text) {
+            if (character.isWhitespace()) {
+                insideWord = false
+            } else if (!insideWord) {
+                count++
+                insideWord = true
+            }
         }
+        return count
+    }
 
     companion object {
         const val MAX_TITLE_LENGTH = 120

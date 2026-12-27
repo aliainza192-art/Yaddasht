@@ -146,6 +146,23 @@ class NotesRepository(context: Context) {
             }
         }
 
+    suspend fun addChecklistItem(noteId: String, item: ChecklistItem): Result<Unit> =
+        runCatching {
+            ensureLoaded()
+            mutex.withLock {
+                val current = notes.value.firstOrNull { it.id == noteId } ?: error("یادداشت پیدا نشد")
+                check(current.checklist.size < Note.MAX_CHECKLIST_ITEMS) { "تعداد کارهای این فهرست به حداکثر رسیده است." }
+                val cleanItem = cleanChecklist(current.checklist + item).last()
+                val updatedChecklist = current.checklist + cleanItem.copy(order = current.checklist.size.toLong())
+                val updated = current.copy(
+                    checklist = updatedChecklist,
+                    noteKind = NoteKind.derive(current.body, updatedChecklist).wireName,
+                    updatedAt = Date()
+                )
+                persist(notes.value.map { if (it.id == noteId) updated else it })
+            }
+        }
+
     suspend fun toggleChecklistItem(noteId: String, itemId: String): Result<Unit> =
         runCatching {
             ensureLoaded()

@@ -202,10 +202,7 @@ class NotesViewModel(
 
     fun toggleChecklistItem(note: Note, itemId: String) {
         viewModelScope.launch {
-            val updated = note.checklist.map { item ->
-                if (item.itemId == itemId) item.copy(done = !item.done) else item
-            }
-            repository.updateChecklist(note, updated).onFailure { err ->
+            repository.toggleChecklistItem(note.id, itemId).onFailure { err ->
                 _events.tryEmit(AppEvent.ShowMessage(err.localizedMessage ?: "خطا در به‌روزرسانی کار"))
             }
         }

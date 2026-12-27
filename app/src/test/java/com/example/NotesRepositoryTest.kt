@@ -98,6 +98,32 @@ class NotesRepositoryTest {
     }
 
     @Test
+    fun quickAddUsesLatestSavedChecklistInsteadOfStaleScreenSnapshot() = runBlocking {
+        clearStoredNotes()
+        try {
+            val repository = NotesRepository(context)
+            val id = repository.createNote(
+                NoteDraft(
+                    title = "کارها",
+                    checklist = listOf(ChecklistItem(itemId = "existing", text = "قبلی"))
+                )
+            ).getOrThrow()
+            val staleNote = repository.observeNotes().first().single()
+
+            repository.addChecklistItem(id, ChecklistItem(itemId = "new-one", text = "اول")).getOrThrow()
+            repository.addChecklistItem(id, ChecklistItem(itemId = "new-two", text = "دوم")).getOrThrow()
+
+            val saved = repository.observeNotes().first().single()
+            assertEquals(3, saved.checklist.size)
+            assertTrue(saved.checklist.any { it.text == "اول" })
+            assertTrue(saved.checklist.any { it.text == "دوم" })
+            assertEquals(1, staleNote.checklist.size)
+        } finally {
+            clearStoredNotes()
+        }
+    }
+
+    @Test
     fun rapidChecklistTogglesDoNotOverwritePreviousChanges() = runBlocking {
         clearStoredNotes()
         try {

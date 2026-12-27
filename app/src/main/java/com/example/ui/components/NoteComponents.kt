@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -178,10 +179,12 @@ fun NoteCard(
             // Inline interactive checklist preview (tick directly from home screen!)
             if (note.checklist.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
-                val sortedItems = if (moveDoneToBottom) {
-                    note.checklist.sortedWith(compareBy<com.example.data.ChecklistItem> { it.done }.thenBy { it.order })
-                } else {
-                    note.checklist.sortedBy { it.order }
+                val sortedItems = remember(note.checklist, moveDoneToBottom) {
+                    if (moveDoneToBottom) {
+                        note.checklist.sortedWith(compareBy<com.example.data.ChecklistItem> { it.done }.thenBy { it.order })
+                    } else {
+                        note.checklist.sortedBy { it.order }
+                    }
                 }
                 val visibleLimit = if (isCompactGrid) 3 else 4
                 val shown = sortedItems.take(visibleLimit)

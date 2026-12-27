@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/img_launcher_art"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,18h29l15,15v55c0,4 -3,7 -7,7H34c-4,0 -7,-3 -7,-7V25c0,-4 3,-7 7,-7z" />
+    <path
+        android:fillColor="#DCE7F2"
+        android:pathData="M63,18v12c0,2 2,4 4,4h11z" />
+    <path
+        android:fillColor="#20BFA9"
+        android:pathData="M39,45h34v5H39zM39,57h34v5H39zM39,69h24v5H39z" />
+</vector>

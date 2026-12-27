@@ -177,8 +177,10 @@ fun NoteEditorScreen(
     BackHandler(onBack = ::handleBack)
 
     val (bgColor, _) = noteCardColors(colorKey)
-    val completedCount = checklist.count { it.done }
-    val previewNote = toPreviewNote()
+    val completedCount = remember(checklist) { checklist.count { it.done } }
+    val previewNote = remember(initialDraft.id, title, body, category, colorKey, pinned, tags, checklist) {
+        toPreviewNote()
+    }
 
     Column(
         modifier = modifier
@@ -462,10 +464,14 @@ fun NoteEditorScreen(
                     Spacer(Modifier.height(8.dp))
                 }
 
-                val displayList = if (moveDoneToBottom) {
-                    checklist.withIndex().sortedWith(compareBy<IndexedValue<ChecklistItem>> { it.value.done }.thenBy { it.index })
-                } else {
-                    checklist.withIndex().toList()
+                val displayList = remember(checklist, moveDoneToBottom) {
+                    if (moveDoneToBottom) {
+                        checklist.withIndex().sortedWith(
+                            compareBy<IndexedValue<ChecklistItem>> { it.value.done }.thenBy { it.index }
+                        )
+                    } else {
+                        checklist.withIndex().toList()
+                    }
                 }
 
                 displayList.forEach { (realIdx, item) ->

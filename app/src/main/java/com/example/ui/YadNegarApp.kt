@@ -75,6 +75,14 @@ fun YadNegarApp(
     userEmail: String?
 ) {
     val context = LocalContext.current
+
+    val txtSavedMessage = stringResource(R.string.msg_txt_saved)
+    val txtErrorMessage = stringResource(R.string.msg_txt_error)
+    val txtImportedMessage = stringResource(R.string.msg_txt_imported)
+    val emptyExportMessage = stringResource(R.string.msg_empty_export)
+    val shareTxtTitle = stringResource(R.string.action_share_txt)
+    val shareAllTitle = stringResource(R.string.action_share_all)
+    val noteCopiedMessage = stringResource(R.string.msg_note_copied)
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -101,8 +109,8 @@ fun YadNegarApp(
         pendingSaveContent = null
         if (uri != null && content != null) {
             TxtExporter.writeToUri(context, uri, content)
-                .onSuccess { viewModel.notifyMessage(context.getString(R.string.msg_txt_saved)) }
-                .onFailure { viewModel.notifyMessage(it.localizedMessage ?: context.getString(R.string.msg_txt_error)) }
+                .onSuccess { viewModel.notifyMessage(txtSavedMessage) }
+                .onFailure { viewModel.notifyMessage(it.localizedMessage ?: txtErrorMessage) }
         }
     }
 
@@ -114,10 +122,10 @@ fun YadNegarApp(
                 .onSuccess { (name, content) ->
                     val draft = TxtExporter.parseImportedText(content, name)
                     viewModel.openImportedDraft(draft)
-                    viewModel.notifyMessage(context.getString(R.string.msg_txt_imported))
+                    viewModel.notifyMessage(txtImportedMessage)
                 }
                 .onFailure {
-                    viewModel.notifyMessage(it.localizedMessage ?: context.getString(R.string.msg_txt_error))
+                    viewModel.notifyMessage(it.localizedMessage ?: txtErrorMessage)
                 }
         }
     }
@@ -154,7 +162,7 @@ fun YadNegarApp(
 
     fun requestSaveMultipleTxt(notes: List<Note>) {
         if (notes.isEmpty()) {
-            viewModel.notifyMessage(context.getString(R.string.msg_empty_export))
+            viewModel.notifyMessage(emptyExportMessage)
             return
         }
         val text = TxtExporter.formatMultipleNotes(notes)
@@ -168,15 +176,15 @@ fun YadNegarApp(
             context = context,
             fileName = TxtExporter.suggestedFileName(note),
             content = text,
-            chooserTitle = context.getString(R.string.action_share_txt)
+            chooserTitle = shareTxtTitle
         ).onFailure {
-            viewModel.notifyMessage(it.localizedMessage ?: context.getString(R.string.msg_txt_error))
+            viewModel.notifyMessage(it.localizedMessage ?: txtErrorMessage)
         }
     }
 
     fun shareMultipleTxt(notes: List<Note>) {
         if (notes.isEmpty()) {
-            viewModel.notifyMessage(context.getString(R.string.msg_empty_export))
+            viewModel.notifyMessage(emptyExportMessage)
             return
         }
         val text = TxtExporter.formatMultipleNotes(notes)
@@ -184,9 +192,9 @@ fun YadNegarApp(
             context = context,
             fileName = TxtExporter.suggestedBundleFileName(notes.size),
             content = text,
-            chooserTitle = context.getString(R.string.action_share_all)
+            chooserTitle = shareAllTitle
         ).onFailure {
-            viewModel.notifyMessage(it.localizedMessage ?: context.getString(R.string.msg_txt_error))
+            viewModel.notifyMessage(it.localizedMessage ?: txtErrorMessage)
         }
     }
 
@@ -232,7 +240,7 @@ fun YadNegarApp(
                     label = note.title.ifBlank { "یادداشت" },
                     content = TxtExporter.formatSingleNote(note, includeBom = false)
                 )
-                viewModel.notifyMessage(context.getString(R.string.msg_note_copied))
+                viewModel.notifyMessage(noteCopiedMessage)
             },
             onDuplicate = { note ->
                 viewModel.duplicateNote(note)

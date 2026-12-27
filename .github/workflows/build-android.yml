@@ -21,7 +21,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Restore stable debug signing key
+        uses: actions/cache@v4
+        with:
+          path: debug.keystore
+          key: yaddasht-debug-keystore-v1
+
       - name: Generate Android debug keystore
+        if: ${{ hashFiles('debug.keystore') == '' }}
         run: |
           keytool -genkeypair -v \
             -keystore debug.keystore \
@@ -36,14 +43,21 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Build debug APK
-        run: |
-          gradle :app:assembleDebug --stacktrace
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
 
-      - name: Upload APK
+      - name: Run Android lint
+        run: gradle :app:lintDebug --stacktrace
+
+      - name: Build debug and optimized APKs
+        run: gradle :app:assembleDebug :app:assembleOptimized --stacktrace
+
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: Yaddasht-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Yaddasht-android-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/optimized/app-optimized.apk
           if-no-files-found: error
           retention-days: 30

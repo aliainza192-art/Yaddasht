@@ -146,6 +146,30 @@ class NotesRepository(context: Context) {
             }
         }
 
+    suspend fun toggleChecklistItem(noteId: String, itemId: String): Result<Unit> =
+        runCatching {
+            ensureLoaded()
+            mutex.withLock {
+                val current = notes.value.firstOrNull { it.id == noteId } ?: error("یادداشت پیدا نشد")
+                var found = false
+                val updatedChecklist = current.checklist.map { item ->
+                    if (item.itemId == itemId) {
+                        found = true
+                        item.copy(done = !item.done)
+                    } else {
+                        item
+                    }
+                }
+                check(found) { "کار موردنظر پیدا نشد" }
+                val updated = current.copy(
+                    checklist = updatedChecklist,
+                    noteKind = NoteKind.derive(current.body, updatedChecklist).wireName,
+                    updatedAt = Date()
+                )
+                persist(notes.value.map { if (it.id == noteId) updated else it })
+            }
+        }
+
     suspend fun setPinned(noteId: String, pinned: Boolean): Result<Unit> =
         updateNoteFields(noteId) { it.copy(pinned = pinned) }
 

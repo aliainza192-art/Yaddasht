@@ -98,6 +98,31 @@ class NotesRepositoryTest {
     }
 
     @Test
+    fun rapidChecklistTogglesDoNotOverwritePreviousChanges() = runBlocking {
+        clearStoredNotes()
+        try {
+            val repository = NotesRepository(context)
+            val id = repository.createNote(
+                NoteDraft(
+                    title = "کارها",
+                    checklist = listOf(
+                        ChecklistItem(itemId = "one", text = "اول"),
+                        ChecklistItem(itemId = "two", text = "دوم")
+                    )
+                )
+            ).getOrThrow()
+
+            repository.toggleChecklistItem(id, "one").getOrThrow()
+            repository.toggleChecklistItem(id, "two").getOrThrow()
+
+            val saved = repository.observeNotes().first().single()
+            assertTrue(saved.checklist.all { it.done })
+        } finally {
+            clearStoredNotes()
+        }
+    }
+
+    @Test
     fun wordCountDoesNotCountBlankSegmentsOrAllocateJoinedText() {
         val note = Note(
             title = "سلام دنیا",

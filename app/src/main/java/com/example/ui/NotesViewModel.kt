@@ -183,19 +183,23 @@ class NotesViewModel(
             _events.tryEmit(AppEvent.ShowMessage("یادداشت خالی ذخیره نمی‌شود"))
             return
         }
+        if (_isSaving.value) return
         viewModelScope.launch {
             _isSaving.value = true
-            val result = if (draft.id.isNullOrBlank()) {
-                repository.createNote(draft)
-            } else {
-                repository.updateNote(draft.id, draft).map { draft.id }
-            }
-            _isSaving.value = false
-            result.onSuccess { id ->
-                _events.tryEmit(AppEvent.ShowMessage("یادداشت ذخیره شد"))
-                onSuccess(id)
-            }.onFailure { err ->
-                _events.tryEmit(AppEvent.ShowMessage(err.localizedMessage ?: "خطا در ذخیره یادداشت"))
+            try {
+                val result = if (draft.id.isNullOrBlank()) {
+                    repository.createNote(draft)
+                } else {
+                    repository.updateNote(draft.id, draft).map { draft.id }
+                }
+                result.onSuccess { id ->
+                    _events.tryEmit(AppEvent.ShowMessage("یادداشت ذخیره شد"))
+                    onSuccess(id)
+                }.onFailure { err ->
+                    _events.tryEmit(AppEvent.ShowMessage(err.localizedMessage ?: "خطا در ذخیره یادداشت"))
+                }
+            } finally {
+                _isSaving.value = false
             }
         }
     }
@@ -219,7 +223,7 @@ class NotesViewModel(
                 order = (targetNote?.checklist?.size ?: 0).toLong()
             )
             val result = if (targetNote != null) {
-                repository.updateChecklist(targetNote, targetNote.checklist + newItem).map { targetNote.id }
+                repository.addChecklistItem(targetNote.id, newItem).map { targetNote.id }
             } else {
                 repository.createNote(
                     NoteDraft(
